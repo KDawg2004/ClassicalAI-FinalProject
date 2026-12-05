@@ -1,9 +1,9 @@
 # ClassicalAI-FinalProject
 ## Neuromorphic Crossbar Array Simulation
 
-This project investigates neural network inference using a resistor-based differential crossbar array simulated in LTspice. A trained neural network's weights are mapped to conductance values in the crossbar, allowing analog-style matrix-vector multiplication to perform classification.
+Our group is investigating neural network inference using a resistor based differential crossbar array simulated in LTspice. A trained neural networks weights are mapped to conductance values in the crossbar, allowing analog vector matrix multiplication to perform classification on digits 0-5.
 
-The project currently implements an ideal crossbar and is being extended to investigate non-ideal device and circuit behavior.
+The project currently implements an ideal crossbar, and is being extended to investigate non-ideal device and circuit behavior.
 
 ## Dataset
 - MNIST handwritten digit dataset
@@ -15,7 +15,7 @@ The project currently implements an ideal crossbar and is being extended to inve
 - Separate MNIST test dataset for evaluating generalization
 
 ## Neural Network Training
-- Single-layer linear classifier
+- One layer linear classifier
 - 64 input features and 6 output classes
 - No bias term
 - PyTorch implementation
@@ -43,9 +43,18 @@ The project currently implements an ideal crossbar and is being extended to inve
 - Classification accuracy calculated automatically across test samples
 
 ## Current Results
-- Training accuracy: approximately 92%
-- Initial 100-sample test accuracy: 94%
+- Digital Training accuracy: approximately 92%
+- Digital Test accuracy: 93.37%
+- Initial 100-sample SPICE test accuracy: 94%
 - Ideal SPICE output currents verified against analytical Python calculations
+- Out of 6,031 unseen images the digital networks infrence was:
+Accuracy by digit:
+0: 97.65%
+1: 97.97%
+2: 91.76%
+3: 87.52%
+4: 95.82%
+5: 88.57%
 
 The 100 sample test result is preliminary. Full test dataset evaluation is planned.
 
@@ -59,7 +68,7 @@ The 100 sample test result is preliminary. Full test dataset evaluation is plann
 - `training/`: MNIST dataset loading, preprocessing, neural network training, and exported weights
 - `spiceSims/`: Python scripts for generating differential crossbar schematics
 - `spiceSims/LTSpiceFiles/`: Generated LTspice schematics and simulation outputs
-- `simulation/`: Simulation-related project files
+- `simulation/`: Simulation related project files
 
 ## Requirements
 - Python
