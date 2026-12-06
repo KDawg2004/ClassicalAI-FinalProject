@@ -4,8 +4,10 @@
 #Can be modified, generating one schematic per test sample, potentially 6,000 total, for digit 0-5.
 import numpy as np
 from pathlib import Path
+import csv
 import subprocess
 import re
+import time
 from training.toyDataSet import X, y, _load_and_downsample
 from spiceSims.negativesIncluded.generate_corssbar_asc import (
     generate_differential_crossbar
@@ -25,9 +27,25 @@ print(f"Test samples: {len(X_test)}")
 G_MAX = 0.001       #1 mS
 R_BASE = 1 / G_MAX  #1000 ohms
 V_SCALE = 0.1       #0.1 V maximum input
+MAX_ATTEMPTS = 3    #retries per sample if LTspice output is bad
+
+#Non-idealities
+VARIABILITY = 0.60  # 60% standard deviation
+RANDOM_SEED = 42
 
 #load trained weights
 W = np.load(TRAINING_DIR / "trained_weights.npy")
+
+#clean up generated files after parsing
+def cleanup_simulation_files(schematic):
+    for suffix in [".asc", ".log", ".net", ".raw", ".op.raw"]:
+        file = Path(schematic).with_suffix(suffix)
+        file.unlink(missing_ok=True)
+
+#delete leftovers from a previous run so we never read a stale or partial log
+def remove_old_outputs(schematic):
+    for suffix in [".log", ".raw", ".op.raw", ".net"]:
+        Path(schematic).with_suffix(suffix).unlink(missing_ok=True)
 
 #reads the output values from the LTSpice log file and returns them as a list of floats
 def parse_ltspice_outputs(log_file):
@@ -40,7 +58,11 @@ def parse_ltspice_outputs(log_file):
     )
 
     if len(outputs) != 6:
-        raise ValueError(f"Expected 6 outputs, found {len(outputs)}")
+        tail = text[-800:] if text else "(log is empty)"
+        raise ValueError(
+            f"Expected 6 outputs, found {len(outputs)}\n"
+            f"--- last part of {log_file} ---\n{tail}"
+        )
 
     return [float(value) for value in outputs]
 
@@ -48,18 +70,47 @@ LTSPICE_EXE = Path(
     r"C:\Users\quade\AppData\Local\Programs\ADI\LTspice\LTspice.exe"
 )
 
+#Runs LTspice in batch mode on the given schematic
+#RETURNS: a list of 6 floats representing the output voltages
 def run_ltspice(schematic):
-    subprocess.run(
-        [str(LTSPICE_EXE), "-b", "-Run", str(schematic)],
-        check=True
-    )
-
     log_file = Path(schematic).with_suffix(".log")
+    last_error = None
 
-    if not log_file.exists():
-        raise RuntimeError(f"LTspice log not found: {log_file}")
+    for attempt in range(1, MAX_ATTEMPTS + 1):
+        remove_old_outputs(schematic)
 
-    return parse_ltspice_outputs(log_file)
+        try:
+            subprocess.run(
+                [str(LTSPICE_EXE), "-b", "-Run", str(schematic)],
+                check=True,
+                timeout=30
+            )
+        except subprocess.TimeoutExpired as e:
+            last_error = e
+            print(f"  attempt {attempt}: LTspice timed out on {Path(schematic).name}")
+            continue
+
+        #give the file system a moment, the log can lag behind the process exit. Painful debug
+        for _ in range(10):
+            if log_file.exists() and log_file.stat().st_size > 0:
+                break
+            time.sleep(0.2)
+
+        if not log_file.exists():
+            last_error = RuntimeError(f"LTspice log not found: {log_file}")
+            print(f"  attempt {attempt}: no log for {Path(schematic).name}")
+            continue
+
+        try:
+            return parse_ltspice_outputs(log_file)
+        except (ValueError, OSError) as e:
+            last_error = e
+            print(f"  attempt {attempt}: bad log for {Path(schematic).name}")
+            time.sleep(0.5)
+
+    raise RuntimeError(
+        f"LTspice failed after {MAX_ATTEMPTS} attempts on {schematic}"
+    ) from last_error
 
 if W.shape != (64, 6):
     raise ValueError(f"Expected weight shape (64, 6), got {W.shape}")
@@ -72,12 +123,24 @@ if W_MAX == 0:
 
 W_NORMALIZED = W / W_MAX
 
+#DEVICE VARAIABILITY: add Gaussian noise to the weights to simulate device variability
+rng = np.random.default_rng(RANDOM_SEED)
+
+W_VARIATION = W_NORMALIZED.copy()
+
+mask = W_VARIATION != 0
+
+epsilon = rng.normal(0, VARIABILITY, size=W_VARIATION.shape)
+
+W_VARIATION[mask] *= (1 + epsilon[mask])
+
+#Weight debug
 print(f"Largest original weight: {W_MAX:.6f}")
 print(f"Maximum conductance: {G_MAX} S")
 print(f"Base resistance: {R_BASE} ohms")
 
 correct = 0
-total = 100
+total = 500 #min(500, len(X_test))
 
 for sample_idx in range(total):
     input_voltages = (X_test[sample_idx] * V_SCALE).tolist()
@@ -85,7 +148,7 @@ for sample_idx in range(total):
     output_file = OUTPUT_DIR / f"test_sample_{sample_idx}.asc"
 
     generate_differential_crossbar(
-        matrix=W_NORMALIZED.tolist(),
+        matrix=W_VARIATION.tolist(), #enable device variability
         voltages=input_voltages,
         base_resistance=R_BASE,
         output=output_file
@@ -99,10 +162,26 @@ for sample_idx in range(total):
     if predicted_digit == actual_digit:
         correct += 1
 
+    #turn this on for big runs so you don't leave thousands of files in OneDrive
+    cleanup_simulation_files(output_file)
+
     if (sample_idx + 1) % 100 == 0:
         print(f"Evaluated {sample_idx + 1}/{total} samples")
 
 accuracy = correct / total * 100
+
+results_file = Path("simulation/accuracy_results_varying60.csv")
+results_file.parent.mkdir(parents=True, exist_ok=True)
+
+write_header = not results_file.exists()
+
+with open(results_file, "a", newline="") as file:
+    writer = csv.writer(file)
+
+    if write_header:
+        writer.writerow(["experiment", "samples", "correct", "accuracy"])
+
+    writer.writerow(["varying 60%", total, correct, round(accuracy, 2)])
 
 print("\nTest Results")
 print(f"Correct: {correct}/{total}")

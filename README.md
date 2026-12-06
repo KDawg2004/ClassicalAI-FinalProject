@@ -45,7 +45,10 @@ The project currently implements an ideal crossbar, and is being extended to inv
 ## Current Results
 - Digital Training accuracy: approximately 92%
 - Digital Test accuracy: 93.37%
-- Initial 100-sample SPICE test accuracy: 94%
+- 500-sample SPICE test accuracy: 92%
+Test Results
+Correct: 460/500
+Test Accuracy: 92.00%
 - Ideal SPICE output currents verified against analytical Python calculations
 - Out of 6,031 unseen images the digital networks infrence was:
 Accuracy by digit:
@@ -56,17 +59,27 @@ Accuracy by digit:
 4: 95.82%
 5: 88.57%
 
-The 100 sample test result is preliminary. Full test dataset evaluation is planned.
-
 ## Planned Non-Ideal Behavior Experiments
 - Parasitic resistance in crossbar interconnects
 - Device resistance variability
 - Accuracy degradation under different non-ideal conditions
 - Automated simulation trials and statistical accuracy comparisons
 
+## Device Variability
+Small device level mismatches can have a big impact on the networks weights. So to model and test this behavoir, we draw a small value using Normal distobution based on the standard devation. Then add the drawn number to 1 and multiply it by the ideal conductance. This gives us a non-ideal mapping.
+```python
+rng = np.random.default_rng(42)
+
+variability = 0.10  # 10% 
+
+epsilon = rng.normal(0, variability)
+
+actual_conductance = ideal_conductance * (1 + epsilon)
+```
+
 ## Project Structure
 - `training/`: MNIST dataset loading, preprocessing, neural network training, and exported weights
-- `spiceSims/`: Python scripts for generating differential crossbar schematics
+- `spiceSims/`: Python scripts for generating differential crossbar schematics, and implemetaion of non-ideal behavoir.
 - `spiceSims/LTSpiceFiles/`: Generated LTspice schematics and simulation outputs
 - `simulation/`: Simulation related project files
 

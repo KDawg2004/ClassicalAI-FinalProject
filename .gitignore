@@ -16,3 +16,10 @@ training/mnist_data/
 # Python environments
 .venv/
 venv/
+
+# Generated LTspice simulation files
+spiceSims/LTSpiceFiles/test_sample_*.asc
+spiceSims/LTSpiceFiles/test_sample_*.log
+spiceSims/LTSpiceFiles/test_sample_*.net
+spiceSims/LTSpiceFiles/test_sample_*.raw
+spiceSims/LTSpiceFiles/test_sample_*.db

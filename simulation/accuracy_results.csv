@@ -1,0 +1,5 @@
+experiment,samples,correct,accuracy
+ideal,5,5,100.0
+ideal,2,2,100.0
+ideal,10,9,90.0
+ideal,500,460,92.0
