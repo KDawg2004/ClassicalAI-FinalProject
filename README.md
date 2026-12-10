@@ -1,9 +1,32 @@
-# ClassicalAI-FinalProject
-## Neuromorphic Crossbar Array Simulation
+# Neuromorphic Crossbar Array Simulation
+## CS 441/541 Classical AI - Final Project
+Christopher Gowdy, Felipe Sanchez, Grant Conklin, Kaevin Barta, and Keita Bacon
 
-Our group is investigating neural network inference using a resistor based differential crossbar array simulated in LTspice. A trained neural networks weights are mapped to conductance values in the crossbar, allowing analog vector matrix multiplication to perform classification on digits 0-5.
+## Purpose
+This project investigates neural network inference using a resistor based differential crossbar array simulated in LTspice. A trained neural network's weights are mapped to conductance values in the crossbar, allowing analog vector matrix multiplication to perform classification on digits 0-5.
 
-The project currently implements an ideal crossbar, and is being extended to investigate non-ideal device and circuit behavior.
+The project implements an ideal crossbar, and is then extended to investigate non-idealities of device variability and parasitic wire resistance.
+
+## Repository Structure
+```text
+├── mnist_data/                            # Raw MNIST dataset files
+├── simulation/                            # Simulation outputs and accuracy benchmarks (.csv)
+├── spiceSims/                             # SPICE circuit simulation files
+│   ├── LTSpiceFiles/                      # Generated LTspice schematics (.asc) and databases (.db) per digit
+│   ├── negativesIncluded/                 # Crossbar generator scripts supporting negative weights
+│   ├── positiveOnly/                      # Crossbar generator scripts restricted to positive-only weights
+│   ├── generate_mnist_crossbar.py         # Main script to map MNIST weights to crossbar arrays
+│   ├── generate_mnist_parasitic_wires.py  # Adds wire parasitics/resistance modeling to circuits[cite: 2]
+│   └── Notes.txt                          # Circuit design notes and simulation parameters
+├── training/                              # Neural network training and weight extraction
+│   ├── toyDataset.py                      # Dataset loader and preprocessing
+│   ├── train_net.py                       # Neural network training script
+│   └── trained_weights.npy                # Exported weight matrices
+├── .gitignore
+├── LICENSE
+└── README.md
+```
+
 
 ## Dataset
 - MNIST handwritten digit dataset
