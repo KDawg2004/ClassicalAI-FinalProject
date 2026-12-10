@@ -100,11 +100,7 @@ epsilon = rng.normal(0, variability)
 actual_conductance = ideal_conductance * (1 + epsilon)
 ```
 
-## Project Structure
-- `training/`: MNIST dataset loading, preprocessing, neural network training, and exported weights
-- `spiceSims/`: Python scripts for generating differential crossbar schematics, and implemetaion of non-ideal behavoir.
-- `spiceSims/LTSpiceFiles/`: Generated LTspice schematics and simulation outputs
-- `simulation/`: Simulation related project files
+
 
 ## Requirements
 - Python
