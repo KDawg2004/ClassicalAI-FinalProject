@@ -1,0 +1,8 @@
+experiment,samples,correct,incorrect,accuracy_percent,error_percent
+Digital full,6031,5631,400,93.3676,6.6324
+Digital first 500,500,460,40,92.0,8.0
+Analog variability 0%,500,460,40,92.0,8.0
+Analog variability 10%,500,461,39,92.2,7.8
+Analog variability 20%,500,461,39,92.2,7.8
+Analog variability 40%,500,444,56,88.8,11.2
+Analog variability 60%,500,424,76,84.8,15.2
