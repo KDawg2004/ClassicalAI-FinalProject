@@ -1,12 +1,15 @@
 import numpy as np
 from torchvision import datasets, transforms
 from PIL import Image
+from pathlib import Path
 
 DIGITS = [0, 1, 2, 3, 4, 5]
 IMG_SIZE = 8  # downsampled from 28x28
 
+DATA_DIR = Path(__file__).resolve().parent / "mnist_data" # Keeps the MNIST data in training folder
+
 def _load_and_downsample(train=True, max_per_class=None):
-    mnist = datasets.MNIST(root="./mnist_data", train=train, download=True)
+    mnist = datasets.MNIST(root=str(DATA_DIR), train=train, download=True)
 
     images = []
     labels = []
