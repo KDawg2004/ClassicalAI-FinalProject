@@ -23,14 +23,15 @@ X_test, y_test = _load_and_downsample(train=False)
 
 print(f"Test samples: {len(X_test)}")
 
-#Config
+#Toggle Config
 G_MAX = 0.001       #1 mS
 R_BASE = 1 / G_MAX  #1000 ohms
 V_SCALE = 0.1       #0.1 V maximum input
 MAX_ATTEMPTS = 3    #retries per sample if LTspice output is bad
 
 #Non-idealities
-VARIABILITY = 0.60  # 60% standard deviation
+VARIABILITY_LEVELS = [0.60]
+TOTAL_SAMPLES = 1000
 RANDOM_SEED = 42
 
 #load trained weights
@@ -40,7 +41,11 @@ W = np.load(TRAINING_DIR / "trained_weights.npy")
 def cleanup_simulation_files(schematic):
     for suffix in [".asc", ".log", ".net", ".raw", ".op.raw"]:
         file = Path(schematic).with_suffix(suffix)
-        file.unlink(missing_ok=True)
+
+        try:
+            file.unlink(missing_ok=True)
+        except PermissionError:
+            print(f"Warning: Could not delete locked file {file.name}, skipping")
 
 #delete leftovers from a previous run so we never read a stale or partial log
 def remove_old_outputs(schematic):
@@ -123,66 +128,67 @@ if W_MAX == 0:
 
 W_NORMALIZED = W / W_MAX
 
-#DEVICE VARAIABILITY: add Gaussian noise to the weights to simulate device variability
-rng = np.random.default_rng(RANDOM_SEED)
+for variability in VARIABILITY_LEVELS:
+    print(f"\nStarting {variability*100:.0f}% variability")
+    rng = np.random.default_rng(RANDOM_SEED)
 
-W_VARIATION = W_NORMALIZED.copy()
+    W_VARIATION = W_NORMALIZED.copy()
 
-mask = W_VARIATION != 0
+    mask = W_VARIATION != 0
 
-epsilon = rng.normal(0, VARIABILITY, size=W_VARIATION.shape)
+    epsilon = rng.normal(0, variability, size=W_VARIATION.shape)
 
-W_VARIATION[mask] *= (1 + epsilon[mask])
+    W_VARIATION[mask] *= (1 + epsilon[mask])
 
-#Weight debug
-print(f"Largest original weight: {W_MAX:.6f}")
-print(f"Maximum conductance: {G_MAX} S")
-print(f"Base resistance: {R_BASE} ohms")
+    #Weight debug
+    print(f"Largest original weight: {W_MAX:.6f}")
+    print(f"Maximum conductance: {G_MAX} S")
+    print(f"Base resistance: {R_BASE} ohms")
 
-correct = 0
-total = 500 #min(500, len(X_test))
+    correct = 0
+    total = TOTAL_SAMPLES #min(500, len(X_test))
 
-for sample_idx in range(total):
-    input_voltages = (X_test[sample_idx] * V_SCALE).tolist()
+    for sample_idx in range(total):
+        input_voltages = (X_test[sample_idx] * V_SCALE).tolist()
 
-    output_file = OUTPUT_DIR / f"test_sample_{sample_idx}.asc"
+        output_file = OUTPUT_DIR / f"test_sample_{sample_idx}.asc"
 
-    generate_differential_crossbar(
-        matrix=W_VARIATION.tolist(), #enable device variability
-        voltages=input_voltages,
-        base_resistance=R_BASE,
-        output=output_file
-    )
+        generate_differential_crossbar(
+            matrix=W_VARIATION.tolist(), #enable device variability
+            voltages=input_voltages,
+            base_resistance=R_BASE,
+            output=output_file
+        )
 
-    outputs = run_ltspice(output_file)
+        outputs = run_ltspice(output_file)
 
-    predicted_digit = int(np.argmax(outputs))
-    actual_digit = int(y_test[sample_idx])
+        predicted_digit = int(np.argmax(outputs))
+        actual_digit = int(y_test[sample_idx])
 
-    if predicted_digit == actual_digit:
-        correct += 1
+        if predicted_digit == actual_digit:
+            correct += 1
 
-    #turn this on for big runs so you don't leave thousands of files in OneDrive
-    cleanup_simulation_files(output_file)
+        #turn this on for big runs so you don't leave thousands of files in OneDrive
+        cleanup_simulation_files(output_file)
 
-    if (sample_idx + 1) % 100 == 0:
-        print(f"Evaluated {sample_idx + 1}/{total} samples")
+        if (sample_idx + 1) % 100 == 0:
+            print(f"Evaluated {sample_idx + 1}/{total} samples")
 
-accuracy = correct / total * 100
+    accuracy = correct / total * 100
 
-results_file = Path("simulation/accuracy_results_varying60.csv")
-results_file.parent.mkdir(parents=True, exist_ok=True)
+    results_file = Path(f"simulation/accuracy_results_varying{variability*100:.0f}.csv")
+    results_file.parent.mkdir(parents=True, exist_ok=True)
 
-write_header = not results_file.exists()
+    write_header = not results_file.exists()
 
-with open(results_file, "a", newline="") as file:
-    writer = csv.writer(file)
+    with open(results_file, "a", newline="") as file:
+        writer = csv.writer(file)
 
-    if write_header:
-        writer.writerow(["experiment", "samples", "correct", "accuracy"])
+        if write_header:
+            writer.writerow(["experiment", "samples", "correct", "accuracy"])
 
-    writer.writerow(["varying 60%", total, correct, round(accuracy, 2)])
+        writer.writerow([f"varying {variability*100:.0f}%", total, correct, round(accuracy, 2)])
 
-print("\nTest Results")
-print(f"Correct: {correct}/{total}")
-print(f"Test Accuracy: {accuracy:.2f}%")
+    print("\nTest Results")
+    print(f"Correct: {correct}/{total}")
+    print(f"Test Accuracy: {accuracy:.2f}%")

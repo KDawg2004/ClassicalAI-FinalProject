@@ -1,2 +1,3 @@
 experiment,samples,correct,accuracy
 varying 20%,500,461,92.2
+varying 20%,1000,922,92.2
