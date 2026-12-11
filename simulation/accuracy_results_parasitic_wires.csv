@@ -1,0 +1,5 @@
+experiment,wire_resistance_ohms,samples,correct,accuracy,mean_wire_power_watts
+Parasitic Wires,0.25,500,461,92.2,1.4080521668638296e-06
+Parasitic Wires,0.5,500,462,92.4,2.6424421248149357e-06
+Parasitic Wires,1.0,500,459,91.8,4.687245520593465e-06
+Parasitic Wires,2.0,500,454,90.8,7.558054574374091e-06
