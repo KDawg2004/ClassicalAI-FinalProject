@@ -16,8 +16,7 @@ The project implements an ideal crossbar, and is then extended to investigate no
 │   ├── negativesIncluded/                 # Crossbar generator scripts supporting negative weights
 │   ├── positiveOnly/                      # Crossbar generator scripts restricted to positive-only weights
 │   ├── generate_mnist_crossbar.py         # Main script to map MNIST weights to crossbar arrays
-│   ├── generate_mnist_parasitic_wires.py  # Adds wire parasitics/resistance modeling to circuits
-│   └── Notes.txt                          # Circuit design notes and simulation parameters
+│   └── generate_mnist_parasitic_wires.py  # Adds wire parasitics/resistance modeling to circuits
 ├── training/                              # Neural network training and weight extraction
 │   ├── mnist_data/                        # Raw MNIST dataset files
 │   ├── toyDataset.py                      # Dataset loader and preprocessing
