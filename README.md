@@ -60,22 +60,6 @@ Python scripts load the exported weight matrix to map conductance values onto th
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Accuracy** | 97.65% | 97.97% | 91.76% | 87.52% | 95.82% | 88.57% |
 
-## Current Results
-- Digital Training accuracy: approximately 92%
-- Digital Test accuracy: 93.37%
-- 500-sample SPICE test accuracy: 92%
-Test Results
-Correct: 460/500
-Test Accuracy: 92.00%
-- Ideal SPICE output currents verified against analytical Python calculations
-- Out of 6,031 unseen images the digital networks infrence was:
-Accuracy by digit:
-0: 97.65%
-1: 97.97%
-2: 91.76%
-3: 87.52%
-4: 95.82%
-5: 88.57%
 
 ## Non-Ideal Behavior Experiments
 To evaluate analog robustness under physical constraints, parasitic interconnect resistance and device-level conductance variability are applied to the ideal crossbar model individually and then tested for accuracy degradation. Python scripts automate the simulation trials and statistical accuracy comparisons.
