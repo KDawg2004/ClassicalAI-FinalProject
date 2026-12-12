@@ -2,6 +2,9 @@
 ## CS 441/541 Classical AI - Final Project
 Christopher Gowdy, Felipe Sanchez, Grant Conklin, Kaevin Barta, and Keita Bacon
 
+**[Link to the Full Paper](Final_Report.pdf)**
+
+
 ## Purpose
 This project investigates neural network inference using a resistor based differential crossbar array simulated in LTspice. A trained neural network's weights are mapped to conductance values in the crossbar, allowing analog vector matrix multiplication to perform classification on digits 0-5.
 
@@ -23,6 +26,7 @@ The project implements an ideal crossbar, and is then extended to investigate no
 │   ├── train_net.py                       # Neural network training script
 │   └── trained_weights.npy                # Exported weight matrices
 ├── .gitignore
+├── Final_Report.pdf                       # Finalized project write-up
 ├── LICENSE
 └── README.md
 ```
