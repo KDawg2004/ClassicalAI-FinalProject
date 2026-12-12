@@ -88,3 +88,14 @@ In physical crossbar arrays, metal interconnects exhibit resistance that causes 
 - Torchvision
 - Pillow
 - LTspice
+
+
+## Reproduction
+1. Download the filtered MNIST data
+   - ```toyDataset.py```
+2. Train the neural network
+   - ```train_net.py ```
+3. Run both the ideal crossbar and non-ideal device variability simulations
+   - ```generate_mnist_crossbar.py```
+4. Run the non-ideal parasitic wires simulation
+   - ```generate_mnist_parasitic_wires.py```
