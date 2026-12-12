@@ -9,7 +9,6 @@ The project implements an ideal crossbar, and is then extended to investigate no
 
 ## Repository Structure
 ```text
-├── mnist_data/                            # Raw MNIST dataset files
 ├── simulation/                            # Simulation outputs and accuracy benchmarks (.csv)
 ├── spiceSims/                             # SPICE circuit simulation files
 │   ├── LTSpiceFiles/                      # Generated LTspice schematics (.asc) and databases (.db) per digit
@@ -19,6 +18,7 @@ The project implements an ideal crossbar, and is then extended to investigate no
 │   ├── generate_mnist_parasitic_wires.py  # Adds wire parasitics/resistance modeling to circuits
 │   └── Notes.txt                          # Circuit design notes and simulation parameters
 ├── training/                              # Neural network training and weight extraction
+│   ├── mnist_data/                        # Raw MNIST dataset files
 │   ├── toyDataset.py                      # Dataset loader and preprocessing
 │   ├── train_net.py                       # Neural network training script
 │   └── trained_weights.npy                # Exported weight matrices
@@ -29,41 +29,36 @@ The project implements an ideal crossbar, and is then extended to investigate no
 
 
 ## Dataset
-- MNIST handwritten digit dataset
-- Classification of digits 0 through 5 (six classes)
-- Images downsampled from 28×28 to 8×8 pixels using Lanczos resampling
-- 64 input features per image
-- Pixel values normalized to the range [0, 1]
-- 200 training samples per class (1,200 total)
-- Separate MNIST test dataset for evaluating generalization
+The dataset is the MNIST handwritten digit dataset filtered to digits 0 through 5. Each image is downsampled from 28x28 to 8x8 pixels using Lanczos resampling, resulting in 64 input features normalized to the range [0,1]. The training set contains 200 samples per class with a separate test dataset for evaluating generalization.
+
 
 ## Neural Network Training
-- One layer linear classifier
-- 64 input features and 6 output classes
-- No bias term
-- PyTorch implementation
-- Stochastic Gradient Descent (SGD)
-- Learning rate: 0.1
-- Training duration: 2,000 epochs
-- Cross-entropy loss
-- Trained weights exported to a NumPy array for crossbar mapping
+Classification is done using a single-layer linear neural network with 64 input features, 6 output features, and no bias term. Implemented in PyTorch, the model is trained for 2,000 epochs using Stochastic Gradient Descent with a learning rate of 0.1 and cross-entropy loss. Trained weights are exported to a NumPy array for crossbar mapping
+
 
 ## Crossbar Mapping
-- Differential resistor crossbar with positive and negative conductance branches
-- Positive and negative neural network weights mapped to separate branches
-- Global weight normalization used to map weights to conductances
-- Maximum conductance: 1 mS
-- Base resistance: 1 kΩ
-- Input voltage scaling: 0.1 V maximum
-- Output classification determined by the largest differential output current
+To represent both positive and negative synaptic weights in analog hardware, trained weights are mapped onto a differential resistor crossbar with separate positive and negative conductance branches. Global weight normalization scales the weights to a maximum conductance of 1 mS, and pixel inputs are scaled to a maximum voltage of 0.1 V. During inference, the predicted digit is determined by the output column with the largest differential output current.
+
 
 ## SPICE Simulation
-- LTspice schematic generation using Python
-- Individual input samples converted to crossbar input voltages
-- Batch-mode LTspice execution through Python
-- Output currents extracted automatically from simulation log files
-- Differential outputs parsed and used to predict the input digit
-- Classification accuracy calculated automatically across test samples
+Python scripts load the exported weight matrix to map conductance values onto the crossbar. Normalized test images are converted into input voltages and written to generated LTspice schematic files (```.asc ```). LTspice then executes the schematics in batch-mode through Python. Output currents are extracted automatically from simulation log files, and differential outputs are parsed to determine the predicted digit. Classification accuracy is calculated automatically across test samples.
+
+
+## Baseline and Ideal Crossbar Results
+
+### Overall Accuracy
+| Evaluation Method | Sample Size | Accuracy |
+| :--- | :---: | :---: |
+| **Digital Network (Training)** | 1,200 | ~92.00% |
+| **Digital Network (Test)** | 6,031 | **93.37%** |
+| **Ideal LTspice Crossbar** | 500 | **92.00%** (460 / 500) |
+
+*Note: Ideal SPICE output currents were verified against analytical Python calculations prior to full-batch evaluation.*
+
+### Per-Digit Digital Inference
+| Digit | 0 | 1 | 2 | 3 | 4 | 5 |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Accuracy** | 97.65% | 97.97% | 91.76% | 87.52% | 95.82% | 88.57% |
 
 ## Current Results
 - Digital Training accuracy: approximately 92%
@@ -82,14 +77,12 @@ Accuracy by digit:
 4: 95.82%
 5: 88.57%
 
-## Planned Non-Ideal Behavior Experiments
-- Parasitic resistance in crossbar interconnects
-- Device resistance variability
-- Accuracy degradation under different non-ideal conditions
-- Automated simulation trials and statistical accuracy comparisons
+## Non-Ideal Behavior Experiments
+To evaluate analog robustness under physical constraints, parasitic interconnect resistance and device-level conductance variability are applied to the ideal crossbar model individually and then tested for accuracy degradation. Python scripts automate the simulation trials and statistical accuracy comparisons.
 
-## Device Variability
-Small device level mismatches can have a big impact on the networks weights. So to model and test this behavoir, we draw a small value using Normal distobution based on the standard devation. Then add the drawn number to 1 and multiply it by the ideal conductance. This gives us a non-ideal mapping.
+
+### Device Variability
+Small device-level mismatches can have a big impact on the networks weights. To model and test this behavior, a small value is drawn using Normal distribution scaled by the standard deviation. The drawn number is then added to 1 and multiplied by the ideal conductance. This gives us a non-ideal mapping.
 ```python
 rng = np.random.default_rng(42)
 
@@ -100,6 +93,8 @@ epsilon = rng.normal(0, variability)
 actual_conductance = ideal_conductance * (1 + epsilon)
 ```
 
+### Parasitic Wire Resistance
+In physical crossbar arrays, metal interconnects exhibit resistance that causes cumulative IR voltage drops along each column as current flows towards the sensors. To model this behavior, series resistors are inserted between adjacent crosspoint taps in the generated LTspice schematics. They are evaluated across resistances of `0 Ω`, `0.25 Ω`, `0.5 Ω`, `1 Ω`, and `2 Ω` to measure signal degradation and classification accuracy drop.
 
 
 ## Requirements
