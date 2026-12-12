@@ -9,6 +9,7 @@ The project implements an ideal crossbar, and is then extended to investigate no
 
 ## Repository Structure
 ```text
+├── results/                               # Generated visual plots and figures (.png)
 ├── simulation/                            # Simulation outputs and accuracy benchmarks (.csv)
 ├── spiceSims/                             # SPICE circuit simulation files
 │   ├── LTSpiceFiles/                      # Generated LTspice schematics (.asc) and databases (.db) per digit
@@ -66,7 +67,7 @@ To evaluate analog robustness under physical constraints, parasitic interconnect
 
 
 ### Device Variability
-Small device-level mismatches can have a big impact on the networks weights. To model and test this behavior, a small value is drawn using Normal distribution scaled by the standard deviation. The drawn number is then added to 1 and multiplied by the ideal conductance. This gives us a non-ideal mapping.
+Small device-level mismatches can have a big impact on the network's weights. To model and test this behavior, a small value is drawn using Normal distribution scaled by the standard deviation. The drawn number is then added to 1 and multiplied by the ideal conductance. This gives us a non-ideal mapping.
 ```python
 rng = np.random.default_rng(42)
 
@@ -88,4 +89,3 @@ In physical crossbar arrays, metal interconnects exhibit resistance that causes 
 - Torchvision
 - Pillow
 - LTspice
-
