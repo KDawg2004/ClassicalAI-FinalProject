@@ -1,4 +1,0 @@
-positive only works and multiplies out correctly.
-
-TODO: 
-make the all integers python script work with differential pairs to represent the negative numbers.
